@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UniTurnstile - Live Demo</title>
+  <link rel="stylesheet" href="/client/uniturnstile.css">
+  <style>
+    body {
+      background: #08090d;
+      color: #f1f5f9;
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+    .card {
+      background: #111420;
+      border: 1px solid #23283b;
+      padding: 32px;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    h2 { margin-top: 0; font-size: 20px; }
+    input[type="text"], input[type="password"] {
+      width: 100%;
+      padding: 10px 12px;
+      margin: 8px 0 16px;
+      border-radius: 6px;
+      border: 1px solid #2a3147;
+      background: #0d0f17;
+      color: #fff;
+      box-sizing: border-box;
+    }
+    button {
+      width: 100%;
+      padding: 11px;
+      background: #6366f1;
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 16px;
+    }
+    button:hover { background: #4f46e5; }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>Login Account</h2>
+    <form action="/api/login" method="POST">
+      <label>Username</label>
+      <input type="text" name="username" placeholder="Enter username" required>
+
+      <label>Password</label>
+      <input type="password" name="password" placeholder="Enter password" required>
+
+      <!-- UniTurnstile Widget -->
+      <div class="uniturnstile" data-action="login-action" data-endpoint="/api/turnstile/challenge"></div>
+
+      <button type="submit">Sign In</button>
+    </form>
+  </div>
+
+  <script src="/client/uniturnstile.js"></script>
+</body>
+</html>

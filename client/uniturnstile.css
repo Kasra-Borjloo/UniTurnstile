@@ -1,0 +1,164 @@
+/**
+ * UniTurnstile Widget Stylesheet
+ */
+
+:root {
+  --ut-bg: #0d0f17;
+  --ut-border: #23283b;
+  --ut-border-hover: #3b4263;
+  --ut-text: #e2e8f0;
+  --ut-text-muted: #8492a6;
+  --ut-primary: #6366f1;
+  --ut-success: #10b981;
+  --ut-danger: #ef4444;
+  --ut-radius: 8px;
+}
+
+.uniturnstile-wrap {
+  display: inline-block;
+  user-select: none;
+  -webkit-user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  margin: 10px 0;
+}
+
+.uniturnstile-box {
+  width: 300px;
+  height: 64px;
+  background: var(--ut-bg);
+  border: 1px solid var(--ut-border);
+  border-radius: var(--ut-radius);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.uniturnstile-box:hover {
+  border-color: var(--ut-border-hover);
+}
+
+.uniturnstile-box:focus-visible {
+  border-color: var(--ut-primary);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+}
+
+.uniturnstile-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.uniturnstile-check {
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  border: 2px solid #475569;
+  background: rgba(255, 255, 255, 0.04);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.uniturnstile-label {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ut-text);
+  line-height: 1.2;
+}
+
+.uniturnstile-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  opacity: 0.6;
+}
+
+.uniturnstile-logo-symbol {
+  font-size: 18px;
+  color: var(--ut-primary);
+  line-height: 1;
+}
+
+.uniturnstile-brand-name {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: var(--ut-text-muted);
+  letter-spacing: 0.5px;
+}
+
+/* Spinner Icon */
+.uniturnstile-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--ut-primary);
+  border-radius: 50%;
+  display: none;
+  animation: ut-spin 0.6s linear infinite;
+}
+
+@keyframes ut-spin {
+  100% { transform: rotate(360deg); }
+}
+
+/* SVGs */
+.uniturnstile-icon-check,
+.uniturnstile-icon-error {
+  width: 18px;
+  height: 18px;
+  display: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.uniturnstile-icon-check {
+  stroke: #ffffff;
+  stroke-width: 3.2;
+}
+
+.uniturnstile-icon-error {
+  stroke: var(--ut-danger);
+  stroke-width: 2.5;
+}
+
+/* State: Verifying */
+.uniturnstile-box.state-verifying .uniturnstile-check {
+  border-color: transparent;
+  background: transparent;
+}
+.uniturnstile-box.state-verifying .uniturnstile-spinner {
+  display: block;
+}
+
+/* State: Verified */
+.uniturnstile-box.state-verified {
+  cursor: default;
+}
+.uniturnstile-box.state-verified .uniturnstile-check {
+  border-color: var(--ut-success);
+  background: var(--ut-success);
+}
+.uniturnstile-box.state-verified .uniturnstile-icon-check {
+  display: block;
+}
+
+/* State: Error */
+.uniturnstile-box.state-error .uniturnstile-check {
+  border-color: var(--ut-danger);
+  background: rgba(239, 68, 68, 0.1);
+}
+.uniturnstile-box.state-error .uniturnstile-icon-error {
+  display: block;
+}
+.uniturnstile-box.state-error .uniturnstile-label {
+  color: #fca5a5;
+  font-size: 12.5px;
+}

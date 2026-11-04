@@ -1,0 +1,36 @@
+{
+  "name": "uniturnstile",
+  "version": "1.0.0",
+  "description": "Ultra-lightweight, self-hosted, privacy-preserving CAPTCHA & Turnstile alternative with biometric proof-of-work and IP intelligence.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test tests/*.test.js",
+    "prepare": "npm run build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kasra-Borjloo/UniTurnstile.git"
+  },
+  "keywords": [
+    "turnstile",
+    "captcha",
+    "anti-bot",
+    "bot-detection",
+    "proof-of-work",
+    "security",
+    "cloudflare-turnstile-alternative",
+    "self-hosted"
+  ],
+  "author": "Kasra Borjloo",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/Kasra-Borjloo/UniTurnstile/issues"
+  },
+  "homepage": "https://github.com/Kasra-Borjloo/UniTurnstile#readme",
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.7.2"
+  }
+}
