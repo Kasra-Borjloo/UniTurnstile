@@ -1,28 +1,33 @@
 import { IpAssessment } from './types';
 
-// Convert IPv4 to 32-bit unsigned integer
+// Convert IPv4 string to 32-bit unsigned integer (0 if invalid)
 export function ipToInt(ip: string): number {
-  if (!ip) return 0;
-  if (ip.startsWith('::ffff:')) {
-    ip = ip.substring(7);
+  if (!ip || typeof ip !== 'string') return 0;
+  let normalized = ip.trim();
+  if (normalized.startsWith('::ffff:')) {
+    normalized = normalized.substring(7);
   }
-  const parts = ip.trim().split('.');
+  const parts = normalized.split('.');
   if (parts.length !== 4) return 0;
-  const a = parseInt(parts[0], 10);
-  const b = parseInt(parts[1], 10);
-  const c = parseInt(parts[2], 10);
-  const d = parseInt(parts[3], 10);
-  if (isNaN(a) || isNaN(b) || isNaN(c) || isNaN(d) || a < 0 || a > 255 || b < 0 || b > 255 || c < 0 || c > 255 || d < 0 || d > 255) {
-    return 0;
+  let result = 0;
+  for (let i = 0; i < 4; i++) {
+    if (!/^\d{1,3}$/.test(parts[i])) return 0;
+    const octet = Number(parts[i]);
+    if (octet < 0 || octet > 255) return 0;
+    result = ((result << 8) | octet) >>> 0;
   }
-  return ((a << 24) >>> 0) + (b << 16) + (c << 8) + d;
+  return result;
 }
 
 // Convert CIDR notation to [startInt, endInt]
-export function cidrToRange(cidr: string): [number, number] {
+export function cidrToRange(cidr: string): [number, number] | null {
+  if (!cidr || typeof cidr !== 'string' || !cidr.includes('/')) return null;
   const [baseIp, maskStr] = cidr.trim().split('/');
-  const mask = parseInt(maskStr, 10);
+  if (!/^\d{1,2}$/.test(maskStr)) return null;
+  const mask = Number(maskStr);
+  if (mask < 0 || mask > 32) return null;
   const baseInt = ipToInt(baseIp);
+  if (baseInt === 0 && baseIp.trim() !== '0.0.0.0') return null;
   const netmask = mask === 0 ? 0 : (~0 << (32 - mask)) >>> 0;
   const start = (baseInt & netmask) >>> 0;
   const count = mask === 32 ? 1 : Math.pow(2, 32 - mask);
@@ -30,11 +35,46 @@ export function cidrToRange(cidr: string): [number, number] {
   return [start, end];
 }
 
+function compileRanges(cidrs: string[]): Array<[number, number]> {
+  const raw: Array<[number, number]> = [];
+  for (const cidr of cidrs) {
+    const range = cidrToRange(cidr);
+    if (range) raw.push(range);
+  }
+  raw.sort((a, b) => (a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1]));
+  const merged: Array<[number, number]> = [];
+  for (const [start, end] of raw) {
+    const prev = merged[merged.length - 1];
+    if (prev && start <= prev[1] + 1) {
+      if (end > prev[1]) prev[1] = end;
+    } else {
+      merged.push([start, end]);
+    }
+  }
+  return merged;
+}
+
+function inRanges(target: number, ranges: Array<[number, number]>): boolean {
+  let lo = 0;
+  let hi = ranges.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >>> 1;
+    const [start, end] = ranges[mid];
+    if (target < start) {
+      hi = mid - 1;
+    } else if (target > end) {
+      lo = mid + 1;
+    } else {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * Universal Datacenter, Cloud, Hosting & Proxy CIDRs
- * Covers global clouds (AWS, GCP, Azure, DO, Hetzner, OVH, Oracle)
- * and regional/domestic datacenters (ArvanCloud, Afranet, ParsOnline DC, etc.)
- * Strictly treats ALL datacenter infrastructure equally without geographic exemption.
+ * Covers global clouds (AWS, GCP, Azure, DO, Hetzner, OVH, Linode, Oracle, Vultr)
+ * and regional/domestic datacenters.
  */
 const UNIVERSAL_DATACENTER_CIDRS: string[] = [
   // AWS
@@ -66,7 +106,7 @@ const UNIVERSAL_DATACENTER_CIDRS: string[] = [
   // Vultr / Choopa
   '45.32.0.0/16', '45.63.0.0/16', '45.76.0.0/15', '66.42.32.0/19', '108.61.0.0/16',
   '149.28.0.0/16', '207.246.64.0/18', '216.238.64.0/18',
-  // ArvanCloud / Iranian Hosting & Datacenters
+  // ArvanCloud / Regional Hosting & Datacenters
   '94.101.180.0/22', '185.143.232.0/22', '185.143.236.0/22', '185.208.76.0/22',
   '188.121.96.0/19', '185.105.236.0/22', '185.18.212.0/22', '194.5.176.0/22',
   '194.5.204.0/22', '194.5.208.0/22', '185.97.116.0/22', '185.235.40.0/22',
@@ -84,51 +124,55 @@ export class IpIntelligence {
 
   private static init(): void {
     if (this.initialized) return;
-    const r: Array<[number, number]> = [];
-    for (const cidr of UNIVERSAL_DATACENTER_CIDRS) {
-      r.push(cidrToRange(cidr));
-    }
-    r.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-    this.ranges = r;
+    this.ranges = compileRanges(UNIVERSAL_DATACENTER_CIDRS);
     this.initialized = true;
   }
 
   static isPrivateIp(ip: string): boolean {
-    if (!ip) return true;
-    if (ip === '127.0.0.1' || ip === '::1' || ip === 'localhost') return true;
-    if (ip.startsWith('::ffff:')) ip = ip.substring(7);
+    if (!ip || typeof ip !== 'string') return true;
+    let normalized = ip.trim();
+    if (normalized === '127.0.0.1' || normalized === '::1' || normalized === 'localhost') return true;
+    if (normalized.startsWith('::ffff:')) normalized = normalized.substring(7);
+    if (normalized.startsWith('fc') || normalized.startsWith('fd') || normalized.startsWith('fe80:')) return true;
 
-    const intVal = ipToInt(ip);
-    if (intVal === 0) return true;
+    const intVal = ipToInt(normalized);
+    if (intVal === 0) return !normalized.includes(':');
 
-    // 10.0.0.0/8
-    if ((intVal >>> 24) === 10) return true;
-    // 172.16.0.0/12
-    if ((intVal >>> 20) === 0xac1) return true;
-    // 192.168.0.0/16
-    if ((intVal >>> 16) === 0xc0a8) return true;
-    // 127.0.0.0/8
-    if ((intVal >>> 24) === 127) return true;
-    // 169.254.0.0/16
-    if ((intVal >>> 16) === 0xa9fe) return true;
-
+    if ((intVal >>> 24) === 10) return true;        // 10.0.0.0/8
+    if ((intVal >>> 20) === 0xac1) return true;     // 172.16.0.0/12
+    if ((intVal >>> 16) === 0xc0a8) return true;    // 192.168.0.0/16
+    if ((intVal >>> 24) === 127) return true;       // 127.0.0.0/8
+    if ((intVal >>> 16) === 0xa9fe) return true;    // 169.254.0.0/16
     return false;
   }
 
-  static isDatacenterIp(ip: string): boolean {
+  static isDatacenterIp(ip: string, customCidrs?: string[], allowCidrs?: string[]): boolean {
     if (this.isPrivateIp(ip)) return false;
-    this.init();
-
     const target = ipToInt(ip);
-    for (const [start, end] of this.ranges) {
-      if (target >= start && target <= end) {
-        return true;
-      }
+    if (target === 0) return false;
+
+    if (allowCidrs && allowCidrs.length > 0 && inRanges(target, compileRanges(allowCidrs))) {
+      return false;
+    }
+
+    this.init();
+    if (inRanges(target, this.ranges)) return true;
+    if (customCidrs && customCidrs.length > 0 && inRanges(target, compileRanges(customCidrs))) {
+      return true;
     }
     return false;
   }
 
-  static assess(ip: string, options?: { allowDatacenters?: boolean; blockedCountries?: string[]; countryHeader?: string }): IpAssessment {
+  static assess(
+    ip: string,
+    options?: {
+      allowDatacenters?: boolean;
+      blockedCountries?: string[];
+      countryHeader?: string;
+      customDatacenterCidrs?: string[];
+      allowCidrs?: string[];
+    }
+  ): IpAssessment {
     if (this.isPrivateIp(ip)) {
       return {
         ip,
@@ -141,9 +185,10 @@ export class IpIntelligence {
       };
     }
 
-    const country = (options?.countryHeader || 'UNKNOWN').toUpperCase();
+    const country = (options?.countryHeader || 'UNKNOWN').trim().toUpperCase();
+    const blocked = (options?.blockedCountries || []).map((c) => c.trim().toUpperCase());
 
-    if (options?.blockedCountries && options.blockedCountries.includes(country)) {
+    if (blocked.length > 0 && blocked.includes(country)) {
       return {
         ip,
         country,
@@ -157,7 +202,7 @@ export class IpIntelligence {
       };
     }
 
-    const isDatacenter = this.isDatacenterIp(ip);
+    const isDatacenter = this.isDatacenterIp(ip, options?.customDatacenterCidrs, options?.allowCidrs);
 
     if (isDatacenter && !options?.allowDatacenters) {
       return {
@@ -177,9 +222,9 @@ export class IpIntelligence {
       ip,
       country,
       isPrivate: false,
-      isDatacenter: false,
+      isDatacenter,
       isTorOrProxy: false,
-      isResidential: true,
+      isResidential: !isDatacenter,
       isAllowed: true
     };
   }

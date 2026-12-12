@@ -15,21 +15,24 @@
       justify-content: center;
       min-height: 100vh;
       margin: 0;
+      padding: 16px;
+      box-sizing: border-box;
     }
     .card {
       background: #111420;
       border: 1px solid #23283b;
-      padding: 32px;
+      padding: 28px;
       border-radius: 12px;
       width: 100%;
       max-width: 380px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.5);
     }
-    h2 { margin-top: 0; font-size: 20px; }
+    h2 { margin: 0 0 18px; font-size: 20px; }
+    label { display: block; font-size: 13px; color: #94a3b8; }
     input[type="text"], input[type="password"] {
       width: 100%;
       padding: 10px 12px;
-      margin: 8px 0 16px;
+      margin: 6px 0 14px;
       border-radius: 6px;
       border: 1px solid #2a3147;
       background: #0d0f17;
@@ -45,29 +48,64 @@
       color: #fff;
       font-weight: 600;
       cursor: pointer;
-      margin-top: 16px;
+      margin-top: 10px;
     }
     button:hover { background: #4f46e5; }
+    pre {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 8px;
+      background: #090b12;
+      border: 1px solid #1e2436;
+      font-size: 12px;
+      overflow-x: auto;
+      display: none;
+    }
   </style>
 </head>
 <body>
-
   <div class="card">
-    <h2>Login Account</h2>
-    <form action="/api/login" method="POST">
-      <label>Username</label>
-      <input type="text" name="username" placeholder="Enter username" required>
+    <h2>UniTurnstile Live Demo</h2>
+    <form id="demo-form" action="/api/login" method="POST">
+      <label for="username">Username</label>
+      <input id="username" type="text" name="username" placeholder="Enter username" value="demo-user" required>
 
-      <label>Password</label>
-      <input type="password" name="password" placeholder="Enter password" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" name="password" placeholder="Enter password" value="demo-pass" required>
 
       <!-- UniTurnstile Widget -->
-      <div class="uniturnstile" data-action="login-action" data-endpoint="/api/turnstile/challenge"></div>
+      <div id="demo-widget" class="uniturnstile" data-action="login-action" data-endpoint="/api/turnstile/challenge"></div>
 
       <button type="submit">Sign In</button>
     </form>
+    <pre id="result"></pre>
   </div>
 
   <script src="/client/uniturnstile.js"></script>
+  <script>
+    const form = document.getElementById('demo-form');
+    const resultEl = document.getElementById('result');
+
+    form.addEventListener('submit', async (e) => {
+      const token = window.UniTurnstile.getToken('#demo-widget');
+      if (!token) return; // Handled by built-in form guard
+      e.preventDefault();
+
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: form.username.value,
+          password: form.password.value,
+          turnstile_token: token
+        })
+      });
+      const data = await res.json();
+      resultEl.style.display = 'block';
+      resultEl.style.color = data.success ? '#34d399' : '#fca5a5';
+      resultEl.textContent = JSON.stringify(data, null, 2);
+      window.UniTurnstile.reset('#demo-widget');
+    });
+  </script>
 </body>
 </html>
