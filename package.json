@@ -1,6 +1,6 @@
 {
   "name": "uniturnstile",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "Ultra-lightweight, zero-dependency, self-hosted, privacy-preserving CAPTCHA & Turnstile alternative with biometric proof-of-work and IP intelligence.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

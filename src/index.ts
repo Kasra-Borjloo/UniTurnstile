@@ -60,7 +60,7 @@ export function createUniTurnstile(config: UniTurnstileConfig) {
      * Endpoint handler to issue a new challenge.
      * Mount at e.g. `app.get('/api/turnstile/challenge', turnstile.challengeHandler)`
      */
-    challengeHandler: (req: any, res: any) => {
+    challengeHandler: async (req: any, res: any) => {
       res.setHeader?.('Cache-Control', 'no-store');
 
       const secFetchSite = req?.headers?.['sec-fetch-site'];
@@ -82,8 +82,8 @@ export function createUniTurnstile(config: UniTurnstileConfig) {
       }
 
       const clientIp = getClientIp(req, trustProxy);
-      const countryHeader = req?.headers?.['cf-ipcountry'] as string | undefined;
-      const ipCheck = engine.assessIp(clientIp, countryHeader);
+      const countryHeader = IpIntelligence.extractCountryFromHeaders(req?.headers);
+      const ipCheck = await engine.assessIpAsync(clientIp, countryHeader);
       if (!ipCheck.isAllowed) {
         return res.status(403).json({
           success: false,
@@ -92,8 +92,23 @@ export function createUniTurnstile(config: UniTurnstileConfig) {
         });
       }
 
-      const challenge = engine.createChallenge(action, clientIp);
-      return res.json({ success: true, challenge });
+      try {
+        const challenge = engine.createChallenge(action, clientIp);
+        return res.json({ success: true, challenge });
+      } catch (err: any) {
+        if (err && err.code === 'RATE_LIMITED') {
+          return res.status(429).json({
+            success: false,
+            error: 'RATE_LIMITED',
+            message: 'Too many verification requests. Please wait a moment and try again.'
+          });
+        }
+        return res.status(500).json({
+          success: false,
+          error: 'CHALLENGE_ERROR',
+          message: 'Failed to generate security challenge.'
+        });
+      }
     },
 
     /**
@@ -104,13 +119,14 @@ export function createUniTurnstile(config: UniTurnstileConfig) {
       return async (req: any, res: any, next: any) => {
         try {
           const clientIp = getClientIp(req, trustProxy);
-          const countryHeader = req?.headers?.['cf-ipcountry'] as string | undefined;
+          const countryHeader = IpIntelligence.extractCountryFromHeaders(req?.headers);
           const userAgent = req?.headers?.['user-agent'] as string | undefined;
           const rawPayload = req?.body?.[fieldName] ?? req?.headers?.['x-turnstile-token'];
 
           const result: VerificationResult = await engine.verifySubmissionAsync(rawPayload, action, clientIp, {
             countryHeader,
-            userAgent
+            userAgent,
+            headers: req?.headers
           });
 
           if (!result.success) {
