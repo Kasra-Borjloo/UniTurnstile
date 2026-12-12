@@ -1,3 +1,7 @@
+<p align="left">
+  <img src="client/logo.png" alt="UniTurnstile Logo" width="72" height="72" />
+</p>
+
 # UniTurnstile 🛡️
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)

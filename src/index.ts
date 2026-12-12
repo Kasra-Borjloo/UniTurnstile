@@ -11,6 +11,7 @@ export { UniTurnstileEngine, IpIntelligence, RiskAnalyzer };
 export const CLIENT_DIR = path.resolve(__dirname, '..', 'client');
 export const CLIENT_JS_PATH = path.join(CLIENT_DIR, 'uniturnstile.js');
 export const CLIENT_CSS_PATH = path.join(CLIENT_DIR, 'uniturnstile.css');
+export const CLIENT_LOGO_PATH = path.join(CLIENT_DIR, 'logo.png');
 
 /**
  * Extract client IP safely according to the configured trustProxy policy.

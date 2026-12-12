@@ -6,6 +6,8 @@
 (function (root, document) {
   'use strict';
 
+  var DEFAULT_LOGO_URI = 'data:image/webp;base64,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';
+
   var SCRIPT_START = Date.now();
   var mouseSamples = [];
   var MAX_SAMPLES = 25;
@@ -211,6 +213,7 @@
     var endpoint = opts.endpoint || container.getAttribute('data-endpoint') || '/api/turnstile/challenge';
     var fieldName = opts.fieldName || container.getAttribute('data-field') || 'turnstile_token';
     var theme = opts.theme || container.getAttribute('data-theme') || 'dark';
+    var logoUrl = opts.logo || container.getAttribute('data-logo') || DEFAULT_LOGO_URI;
     var langKey = opts.lang || container.getAttribute('data-lang') || 'en';
     var t = I18N[langKey] || I18N.en;
     var idleText = opts.label || container.getAttribute('data-label') || t.idle;
@@ -235,7 +238,7 @@
             '<span class="uniturnstile-label"></span>' +
           '</div>' +
           '<div class="uniturnstile-brand">' +
-            '<span class="uniturnstile-logo-symbol">⬡</span>' +
+            '<img class="uniturnstile-logo-img" src="' + logoUrl + '" alt="UniTurnstile" width="26" height="26" draggable="false">' +
             '<span class="uniturnstile-brand-name">UniTurnstile</span>' +
           '</div>' +
         '</div>' +

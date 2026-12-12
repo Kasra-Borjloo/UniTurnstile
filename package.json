@@ -11,7 +11,8 @@
       "default": "./dist/index.js"
     },
     "./client/uniturnstile.js": "./client/uniturnstile.js",
-    "./client/uniturnstile.css": "./client/uniturnstile.css"
+    "./client/uniturnstile.css": "./client/uniturnstile.css",
+    "./client/logo.png": "./client/logo.png"
   },
   "files": [
     "dist",
