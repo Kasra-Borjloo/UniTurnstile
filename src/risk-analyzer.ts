@@ -152,6 +152,14 @@ export class RiskAnalyzer {
       if (secChUa && /headlesschrome/i.test(secChUa)) {
         score += 90;
         reasons.push('headless-sec-ch-ua');
+      } else if (
+        secChUa &&
+        /chromium/i.test(secChUa) &&
+        !/google chrome|microsoft edge|brave|opera|vivaldi|yandex|samsung/i.test(secChUa) &&
+        (!userAgent || !/mobile|android/i.test(userAgent))
+      ) {
+        score += 25;
+        reasons.push('unbranded-chromium-sec-ch-ua');
       }
       if (secChUa && userAgent) {
         const uaIsFirefox = /firefox\//i.test(userAgent);
@@ -218,9 +226,9 @@ export class RiskAnalyzer {
 
     // 7. Click Duration (Human clicks typically last 40ms - 350ms)
     if (typeof telemetry.clickDuration === 'number' && Number.isFinite(telemetry.clickDuration)) {
-      if (telemetry.clickDuration < 15) {
+      if (telemetry.clickDuration <= 18) {
         score += 40;
-        reasons.push('zero-click-duration');
+        reasons.push('synthetic-click-duration');
       } else if (telemetry.clickDuration > 8000) {
         score += 15;
         reasons.push('anomalous-click-hold');
@@ -264,10 +272,16 @@ export class RiskAnalyzer {
       }
     }
 
-    // 9. Software / Headless GPU Renderer
-    if (typeof telemetry.renderer === 'string' && SOFTWARE_GPU_REGEX.test(telemetry.renderer)) {
-      score += 25;
-      reasons.push('headless-software-gpu');
+    // 9. Software / Headless GPU Renderer or Missing WebGL
+    const isDesktopUa = typeof userAgent === 'string' && userAgent.length > 0 && !/mobile|android|iphone|ipad/i.test(userAgent);
+    if (typeof telemetry.renderer === 'string') {
+      if (SOFTWARE_GPU_REGEX.test(telemetry.renderer)) {
+        score += 25;
+        reasons.push('headless-software-gpu');
+      } else if (telemetry.renderer.trim() === '' && isDesktopUa) {
+        score += 25;
+        reasons.push('no-webgl-renderer');
+      }
     }
 
     // 10. Screen & Outer Window Geometry Anomalies
@@ -289,6 +303,15 @@ export class RiskAnalyzer {
       ) {
         score += 35;
         reasons.push('zero-outer-window-headless');
+      } else if (
+        isDesktopUa &&
+        typeof outerW === 'number' && typeof outerH === 'number' &&
+        typeof innerW === 'number' && typeof innerH === 'number' &&
+        outerW >= 800 && outerH >= 600 &&
+        outerW === innerW && outerH === innerH
+      ) {
+        score += 25;
+        reasons.push('zero-browser-chrome');
       }
     }
 
